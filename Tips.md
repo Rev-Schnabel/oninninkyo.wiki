@@ -1,4 +1,4 @@
-## Parse the contents of the thread using the R language
+## Parse the contents of the thread using the R language "part 1"
 For page creation, there are times when you want to quickly and exhaustively refer to past Oninninkyo thread locally.
 For that, we need to create a formatted thread of data.
 
@@ -107,3 +107,104 @@ It's a little easier to see, like this:
   }
 ]
 ```
+
+## Parse the contents of the thread using the R language "part 2"
+Now try to get multiple Oninninkyo threads. The code is below.
+
+```
+rm(list = ls())
+gc()
+gc()
+
+library(pacman)
+pacman::p_load(
+  "tidyverse",
+  "stringi",
+  "rvest"
+)
+
+urls <- list(
+  # Oninninkyo threads 1 ~ 27
+  "https://uni.5ch.net/test/read.cgi/psy/1325761010/",
+  "https://uni.5ch.net/test/read.cgi/psy/1327750781/",
+  "https://uni.5ch.net/test/read.cgi/psy/1328889186/",
+  "https://uni.5ch.net/test/read.cgi/psy/1330833067/",
+  "https://anago.5ch.net/test/read.cgi/neet4vip/1340527680/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1333020386/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1336240072/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1341038938/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1341138609/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1343089717/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1343208178/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1344859490/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1346503392/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1346823121/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1348986282/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1349027051/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1351403560/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1352723287/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1354343934/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1356692122",
+  "https://toro.5ch.net/test/read.cgi/siberia/1359776314/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1362959934/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1367344186/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1373900023/",
+  "https://toro.5ch.net/test/read.cgi/siberia/1387686882/",
+  "https://mastiff.5ch.net/test/read.cgi/siberia/1395630708/",
+  "https://mastiff.5ch.net/test/read.cgi/siberia/1411492634/",
+  "https://mastiff.5ch.net/test/read.cgi/siberia/1442207814/"
+)
+
+get_thread <- function(url) {
+  filename <- paste(
+    "./Desktop/results/",
+    str_extract(url, "[0-9]{10}"), ".csv",
+    sep = ""
+  )
+
+  # Fails if "1333020386" thread etc is utf-8. latin1 works fine.
+  page <- read_html(url, encoding = "latin1")
+  Sys.sleep(1) # wait
+
+  page %>%
+    html_nodes("h1") %>%
+    html_text() -> title
+
+  page %>%
+    html_nodes("dt") %>%
+    html_text() -> meta
+
+  page %>%
+    html_nodes("dd") %>%
+    html_text() -> res
+
+  tibble(
+    title = title,
+    url = url,
+    meta = meta,
+    res = res,
+  ) -> dat
+
+  write.csv(dat,
+    filename,
+    fileEncoding = "latin1"
+  )
+}
+
+lapply(urls, get_thread)
+```
+
+Convert from latin1 to utf-8 and merge all threads into one.
+
+```
+$ cd ./Desktop/results
+$ cat ./* | nkf -w > all_thread.csv
+```
+
+Then, convert from CSV to JSON. Formatted with jq.
+
+```
+$ npx csvtojson all_thread.csv | jq > all_thread.json       
+```
+
+All threads are ready for parsing! 🎉 
